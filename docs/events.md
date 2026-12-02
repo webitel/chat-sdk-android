@@ -77,6 +77,13 @@ sealed class MessageEvent : ChatEvent {
         val messageId: String,
         val reactions: List<MessageReaction>,
     ) : MessageEvent()
+
+    /** Emitted when a keyboard button of a message was pressed. */
+    data class KeyboardSelected(
+        override val dialogId: String,
+        val messageId: String,
+        val selection: ChatKeyboardReaction,
+    ) : MessageEvent()
 }
 ```
 
@@ -94,6 +101,8 @@ See [Message Editing](message-editing.md) for details on `Edited`.
 See [Message Deletion](message-deletion.md) for details on `Deleted`.
 
 See [Reactions](reactions.md) for details on `ReactionsChanged`.
+
+`KeyboardSelected` is dispatched when a keyboard button of a message is pressed. Apply it to a stored message with `message.withKeyboardSelection(event.selection)`; see [Interactive Messages](message-keyboards.md#button-selection-updates).
 
 See [Message Reply](message-reply.md) for details on `Message.reply`.
 

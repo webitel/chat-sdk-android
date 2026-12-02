@@ -200,3 +200,32 @@ Fields:
 
 - id — identifier of the clicked button
 - data — callback payload associated with the button
+
+
+## Button Selection Updates
+
+When a keyboard button is pressed (by the current user on any device, or by another participant), the SDK dispatches `MessageEvent.KeyboardSelected`:
+
+```kotlin
+data class KeyboardSelected(
+    override val dialogId: String,
+    val messageId: String,
+    val selection: ChatKeyboardReaction,
+) : MessageEvent()
+```
+
+`selection` has the same shape as `ChatKeyboard.Buttons.selection` / `ChatKeyboard.ListMenu.selection` returned in the history (`buttonCode`, `callbackData`, `reactedAt`, `reactedBy`).
+
+The SDK does not store the message history, so apply the selection to the locally stored message with `Message.withKeyboardSelection(selection)`. It returns a copy with the keyboard of `KeyboardOnly` and `Composite` content updated, and an unchanged message for other content:
+
+```kotlin
+is MessageEvent.KeyboardSelected -> {
+    messagesAdapter.update(event.messageId) {
+        it.withKeyboardSelection(event.selection)
+    }
+}
+```
+
+If the app stores only the message content, use `MessageContent.withKeyboardSelection(selection)` instead — it works the same way.
+
+The dialog's cached `lastMessage` is updated automatically if the selection belongs to the last message.
