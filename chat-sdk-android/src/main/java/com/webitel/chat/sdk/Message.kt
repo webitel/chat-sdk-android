@@ -118,3 +118,14 @@ data class Message(
     val isDeleted: Boolean
         get() = deletion != null
 }
+
+
+/**
+ * Returns a copy of this message with the keyboard selection from
+ * [MessageEvent.KeyboardSelected] applied.
+ *
+ * Updates the keyboard of [MessageContent.KeyboardOnly] and [MessageContent.Composite]
+ * content; returns an equal message if it has no keyboard.
+ */
+fun Message.withKeyboardSelection(selection: ChatKeyboardReaction): Message =
+    copy(content = content.withKeyboardSelection(selection))

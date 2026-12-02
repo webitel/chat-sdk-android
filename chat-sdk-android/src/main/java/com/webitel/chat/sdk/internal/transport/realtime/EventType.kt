@@ -10,6 +10,7 @@ internal enum class EventType(val value: String) {
     MessageDeleted("message_deleted_event"),
     MessageEdited("message_edited_event"),
     MessageStatus("message_status_event"),
+    KeyboardCallback("interactive_callback_event"),
     Ack("ack_event"),
     Error("error_event"),
     Ping("ping_event"),

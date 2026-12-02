@@ -199,6 +199,7 @@ internal class WssRealtimeTransport(
             EventType.MessageDeleted -> handleMessageDeleted(payload, cursor)
             EventType.MessageEdited -> handleMessageEdited(payload, cursor)
             EventType.MessageStatus -> handleMessageStatus(payload, cursor)
+            EventType.KeyboardCallback -> handleKeyboardCallback(payload, cursor)
             EventType.Ack -> handleAck(payload)
             EventType.Error -> handleError(payload)
             EventType.Ping -> handlePing(payload)
@@ -389,6 +390,20 @@ internal class WssRealtimeTransport(
         }
 
         realtimeListener?.onMessageStatus(event, cursor)
+    }
+
+
+    private fun handleKeyboardCallback(payload: JSONObject, cursor: String?) {
+        logger.debug(TAG, "handleKeyboardCallback: $payload")
+
+        val obj = payload.optJSONObject("interactive_callback_event")
+        val event = parser.parseKeyboardCallbackEvent(obj)
+        if (event == null) {
+            logger.warn(TAG, "handleKeyboardCallback: Invalid payload, ignored")
+            return
+        }
+
+        realtimeListener?.onKeyboardCallback(event, cursor)
     }
 
 

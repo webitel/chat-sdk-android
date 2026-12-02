@@ -127,6 +127,14 @@ sealed class ChatButtonAction {
 }
 
 
+/** Returns a copy of this keyboard with [selection] set. */
+internal fun ChatKeyboard.withSelection(selection: ChatKeyboardReaction): ChatKeyboard =
+    when (this) {
+        is ChatKeyboard.Buttons -> copy(selection = selection)
+        is ChatKeyboard.ListMenu -> copy(selection = selection)
+    }
+
+
 val ChatKeyboardButton.isUrl get() = action is ChatButtonAction.OpenUrl
 val ChatKeyboardButton.isCallback get() = action is ChatButtonAction.SendCallback
 val ChatKeyboardButton.isRequest get() = action is ChatButtonAction.RequestData

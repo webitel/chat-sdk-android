@@ -2,6 +2,7 @@ package com.webitel.chat.sdk.internal.transport.realtime
 
 import com.webitel.chat.sdk.ChatError
 import com.webitel.chat.sdk.internal.transport.dto.DialogDto
+import com.webitel.chat.sdk.internal.transport.dto.KeyboardCallbackEventDto
 import com.webitel.chat.sdk.internal.transport.dto.MessageDeletedEventDto
 import com.webitel.chat.sdk.internal.transport.dto.MessageDto
 import com.webitel.chat.sdk.internal.transport.dto.MessageReactionEventDto
@@ -20,6 +21,7 @@ internal interface RealtimeListener {
     fun onMessageDeleted(event: MessageDeletedEventDto, cursor: String?)
     fun onMessageEdited(message: MessageDto, cursor: String?)
     fun onMessageStatus(event: MessageStatusEventDto, cursor: String?)
+    fun onKeyboardCallback(event: KeyboardCallbackEventDto, cursor: String?)
     fun onConnectedEvent(cursor: String?)
     fun onError(error: ChatError)
     fun onOpen()

@@ -1,6 +1,7 @@
 package com.webitel.chat.sdk.internal.client
 
 import com.webitel.chat.sdk.Cancellable
+import com.webitel.chat.sdk.ChatKeyboardReaction
 import com.webitel.chat.sdk.ChatEventListener
 import com.webitel.chat.sdk.Dialog
 import com.webitel.chat.sdk.DialogType
@@ -21,6 +22,7 @@ import com.webitel.chat.sdk.Participant
 import com.webitel.chat.sdk.ParticipantState
 import com.webitel.chat.sdk.ReactionResult
 import com.webitel.chat.sdk.TypingRequest
+import com.webitel.chat.sdk.withKeyboardSelection
 import com.webitel.chat.sdk.internal.extensions.toDomain
 import com.webitel.chat.sdk.internal.transport.dto.DeletedMessageDto
 import com.webitel.chat.sdk.internal.transport.dto.DeliveryFailureDto
@@ -325,6 +327,18 @@ internal class DialogImpl(
             val failures = last.failures.filterNot { it.member.id == failure.member.id } + failure
             snapshot = snapshot.copy(
                 lastMessage = last.copy(failures = failures)
+            )
+        }
+    }
+
+
+    internal fun applyKeyboardSelection(messageId: String, selection: ChatKeyboardReaction) {
+        synchronized(lock) {
+            val last = snapshot.lastMessage ?: return
+            if (last.id != messageId) return
+
+            snapshot = snapshot.copy(
+                lastMessage = last.copy(content = last.content.withKeyboardSelection(selection))
             )
         }
     }

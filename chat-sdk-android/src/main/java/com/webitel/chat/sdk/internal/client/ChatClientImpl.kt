@@ -44,6 +44,7 @@ import com.webitel.chat.sdk.internal.auth.AuthManager
 import com.webitel.chat.sdk.internal.extensions.toChatError
 import com.webitel.chat.sdk.internal.extensions.toDomain
 import com.webitel.chat.sdk.internal.transport.dto.DialogDto
+import com.webitel.chat.sdk.internal.transport.dto.KeyboardCallbackEventDto
 import com.webitel.chat.sdk.internal.transport.dto.MessageDeletedEventDto
 import com.webitel.chat.sdk.internal.transport.dto.MessageDto
 import com.webitel.chat.sdk.internal.transport.dto.MessageReactionEventDto
@@ -592,6 +593,21 @@ internal class ChatClientImpl(
                                 deletedBy = event.deletedBy.toDomain(),
                                 deletedAt = event.deletedAt
                             )
+                        )
+                    )
+                }
+            }
+
+            override fun onKeyboardCallback(event: KeyboardCallbackEventDto, cursor: String?) {
+                synchronizer.submit(cursor) {
+                    dialogFactory.get(event.dialogId)
+                        ?.applyKeyboardSelection(event.messageId, event.selection)
+
+                    hub.dispatch(
+                        MessageEvent.KeyboardSelected(
+                            dialogId = event.dialogId,
+                            messageId = event.messageId,
+                            selection = event.selection
                         )
                     )
                 }

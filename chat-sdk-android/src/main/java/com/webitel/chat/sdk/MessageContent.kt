@@ -125,6 +125,24 @@ sealed class MessageContent {
 
 
 /**
+ * Returns a copy of this content with the keyboard selection from
+ * [MessageEvent.KeyboardSelected] applied.
+ *
+ * Updates the keyboard of [MessageContent.KeyboardOnly] and [MessageContent.Composite];
+ * returns `this` for content without a keyboard. Use it when the app stores
+ * the message content rather than the whole [Message].
+ */
+fun MessageContent.withKeyboardSelection(selection: ChatKeyboardReaction): MessageContent =
+    when (this) {
+        is MessageContent.KeyboardOnly -> copy(keyboard = keyboard.withSelection(selection))
+        is MessageContent.Composite -> keyboard
+            ?.let { copy(keyboard = it.withSelection(selection)) }
+            ?: this
+        else -> this
+    }
+
+
+/**
  * Represents message content that can be sent from the client.
  *
  * This is a restricted subset of [MessageContent].

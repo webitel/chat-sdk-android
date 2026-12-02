@@ -15,6 +15,7 @@ import com.webitel.chat.sdk.internal.transport.dto.DeletedMessageDto
 import com.webitel.chat.sdk.internal.transport.dto.DeliveryErrorDto
 import com.webitel.chat.sdk.internal.transport.dto.DeliveryFailureDto
 import com.webitel.chat.sdk.internal.transport.dto.DialogDto
+import com.webitel.chat.sdk.internal.transport.dto.KeyboardCallbackEventDto
 import com.webitel.chat.sdk.internal.transport.dto.MemberChangeDto
 import com.webitel.chat.sdk.internal.transport.dto.MessageDeletedEventDto
 import com.webitel.chat.sdk.internal.transport.dto.MessageDto
@@ -337,6 +338,26 @@ internal class Parser {
 
     /** Reads the current user's unread count from an event body (`unread_count`). */
     fun parseUnreadCount(obj: JSONObject?): Int? = obj?.unreadCountOrNull()
+
+
+    /** Selection fields lie at the top level of the event, in the `reacted_metadata` format. */
+    fun parseKeyboardCallbackEvent(obj: JSONObject?): KeyboardCallbackEventDto? {
+        obj ?: return null
+
+        val dialogId = obj.optString("thread_id")
+        if (dialogId.isNullOrEmpty()) return null
+
+        val messageId = obj.optString("message_id")
+        if (messageId.isNullOrEmpty()) return null
+
+        val selection = parseSelectedButton(obj) ?: return null
+
+        return KeyboardCallbackEventDto(
+            dialogId = dialogId,
+            messageId = messageId,
+            selection = selection
+        )
+    }
 
 
     fun parseMessageStatusEvent(obj: JSONObject?): MessageStatusEventDto? {

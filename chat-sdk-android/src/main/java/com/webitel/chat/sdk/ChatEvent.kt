@@ -126,6 +126,32 @@ sealed class MessageEvent : ChatEvent {
         val messageId: String,
         val reactions: List<MessageReaction>,
     ) : MessageEvent()
+
+    /**
+     * Emitted when a keyboard button of a message was pressed
+     * (by the current user on any device, or by another participant).
+     *
+     * [selection] has the same shape as [ChatKeyboard.Buttons.selection] /
+     * [ChatKeyboard.ListMenu.selection] returned in the history.
+     * [Dialog.lastMessage] is updated automatically; apply the selection
+     * to locally stored messages with [Message.withKeyboardSelection].
+     *
+     * Example usage:
+     * ```
+     * when (event) {
+     *     is MessageEvent.KeyboardSelected -> {
+     *         messagesAdapter.update(event.messageId) {
+     *             it.withKeyboardSelection(event.selection)
+     *         }
+     *     }
+     * }
+     * ```
+     */
+    data class KeyboardSelected(
+        override val dialogId: String,
+        val messageId: String,
+        val selection: ChatKeyboardReaction,
+    ) : MessageEvent()
 }
 
 
