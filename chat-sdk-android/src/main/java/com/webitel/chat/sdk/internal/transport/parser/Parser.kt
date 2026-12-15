@@ -1,5 +1,7 @@
 package com.webitel.chat.sdk.internal.transport.parser
 
+import com.webitel.chat.sdk.Page
+import com.webitel.chat.sdk.internal.transport.dto.ConversationDto
 import com.webitel.chat.sdk.ChatButtonAction
 import com.webitel.chat.sdk.ChatKeyboard
 import com.webitel.chat.sdk.ChatKeyboardButton
@@ -91,7 +93,52 @@ internal class Parser {
             failures = parseFailuresArray(messageObj.optJSONArray("failures")),
             isDeleted = isDeleted,
             deletedAt = messageObj.flexibleLongOrNull("deleted_at"),
-            deletedBy = parseParticipant(messageObj.optJSONObject("deleted_by"))
+            deletedBy = parseParticipant(messageObj.optJSONObject("deleted_by")),
+            conversationId = messageObj.nonEmptyStringOrNull("conversation_id")
+        )
+    }
+
+
+    /**
+     * Parses a page of dialog conversations.
+     * Skips malformed items, so one bad item does not drop the page.
+     */
+    fun parseConversationsPage(root: JSONObject, fallbackPage: Int): Page<ConversationDto> {
+        val array = root.optJSONArray("items")
+        val items = buildList {
+            if (array == null) return@buildList
+
+            for (i in 0 until array.length()) {
+                val conversation = parseConversation(array.optJSONObject(i))
+                if (conversation != null) {
+                    add(conversation)
+                } else {
+                    logger.warn(TAG, "parseConversationsPage: skipped malformed item at $i")
+                }
+            }
+        }
+
+        return Page(
+            page = root.optInt("page", fallbackPage),
+            items = items,
+            hasNext = root.optBoolean("next", false)
+        )
+    }
+
+
+    fun parseConversation(obj: JSONObject?): ConversationDto? {
+        obj ?: return null
+
+        val id = obj.nonEmptyStringOrNull("id") ?: return null
+        val dialogId = obj.nonEmptyStringOrNull("thread_id") ?: return null
+        val createdAt = obj.flexibleLongOrNull("created_at") ?: return null
+
+        return ConversationDto(
+            id = id,
+            dialogId = dialogId,
+            createdAt = createdAt,
+            closedAt = obj.flexibleLongOrNull("closed_at"),
+            closeReason = obj.nonEmptyStringOrNull("close_reason")
         )
     }
 
@@ -515,6 +562,11 @@ internal class Parser {
             member = parseParticipant(obj.optJSONObject("member")),
             by = parseParticipant(obj.optJSONObject("by"))
         )
+
+
+    /** Reads a string, treating an absent, `null` or empty value as `null`. */
+    private fun JSONObject.nonEmptyStringOrNull(key: String): String? =
+        if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
 
 
     /** Reads an Int64 sent either as a JSON number or a numeric string. */

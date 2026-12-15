@@ -18,4 +18,5 @@ internal data class MessageDto(
     val isDeleted: Boolean = false,
     val deletedAt: Long? = null,
     val deletedBy: ParticipantDto? = null,
+    val conversationId: String? = null,
 )

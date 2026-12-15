@@ -256,6 +256,31 @@ interface Dialog {
 
 
     /**
+     * Loads a page of flow-schema conversations in this dialog.
+     *
+     * Use [Conversation.id] with [HistoryRequest.conversationId]
+     * to load the messages of a conversation.
+     *
+     * Example:
+     * ```
+     * dialog.getConversations(ConversationRequest(page = 1)) { result ->
+     *     result.onSuccess { page ->
+     *         val conversation = page.items.firstOrNull() ?: return@onSuccess
+     *         dialog.getHistory(HistoryRequest(conversationId = conversation.id)) { /* ... */ }
+     *     }
+     * }
+     * ```
+     *
+     * @param request Pagination parameters
+     * @param onComplete Callback invoked with a page of conversations or an error
+     */
+    fun getConversations(
+        request: ConversationRequest,
+        onComplete: (Result<Page<Conversation>>) -> Unit
+    )
+
+
+    /**
      * Searches messages within this dialog.
      *
      * @param request Search request containing the query and search parameters

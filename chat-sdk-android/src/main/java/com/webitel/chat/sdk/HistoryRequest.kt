@@ -10,6 +10,15 @@ data class HistoryRequest(
 
     /** Optional cursor used to continue history navigation. */
     val cursor: HistoryCursor? = null,
+
+    /**
+     * Optional filter by flow-schema conversation ([Message.conversationId]).
+     *
+     * When set, only messages of that conversation are returned. An empty value
+     * means no filter. Pass the same value in every page request, since cursors
+     * do not carry it.
+     */
+    val conversationId: String? = null,
 )
 
 /**

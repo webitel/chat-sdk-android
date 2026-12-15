@@ -133,3 +133,62 @@ data class Page<T>(
 * page — current page number
 * items — list of dialogs
 * hasNext — indicates if more pages are available
+
+
+## Conversations
+
+A conversation is a single run of a flow schema within a dialog. All messages exchanged during the run carry its id in `Message.conversationId`; once the schema finishes, its next run in the same dialog starts a new conversation.
+
+Conversations are loaded page by page via a dialog instance:
+
+```kotlin
+dialog.getConversations(ConversationRequest(page = 1, size = 50)) { result ->
+    result
+        .onSuccess { page ->
+            // Load the next page
+            if (page.hasNext) {
+                dialog.getConversations(ConversationRequest(page = page.page + 1)) { /* ... */ }
+            }
+        }
+        .onFailure { error -> }
+}
+```
+
+```kotlin
+data class Conversation(
+
+    /** Unique conversation identifier, matches Message.conversationId */
+    val id: String,
+
+    /** Identifier of the dialog the conversation belongs to */
+    val dialogId: String,
+
+    /** Conversation start timestamp (milliseconds since epoch) */
+    val createdAt: Long,
+
+    /** Conversation close timestamp (null while open) */
+    val closedAt: Long? = null,
+
+    /** Why the conversation was closed (null while open) */
+    val closeReason: ConversationCloseReason? = null
+) {
+    /** Indicates whether the conversation is closed */
+    val isClosed: Boolean
+}
+```
+
+`ConversationCloseReason` values:
+
+- `FLOW_END` — the bot's flow finished and no operators were left
+- `FLOW_ERROR` — the bot's flow finished with an error and no operators were left
+- `CLIENT_LEAVE` — the client left with `/close`, even while an operator was still in the dialog
+- `AGENT_LEAVE` — the last operator left after the bot's flow had ended
+- `FLOW_LOST` — the bot's flow was lost (e.g. flow service restart) and no operators were left
+- `UNSPECIFIED` — the server did not specify a reason
+- `UNKNOWN` — a reason not supported by this SDK version
+
+To open the messages of a conversation, pass its id to the history request (see [Messages](messages.md#bot-conversation-history)):
+
+```kotlin
+dialog.getHistory(HistoryRequest(conversationId = conversation.id)) { result -> }
+```

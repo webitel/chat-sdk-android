@@ -159,12 +159,17 @@ data class Message(
      */
     val sequence: Long? = null,
 
+    /** Flow-schema conversation the message belongs to (null if none) */
+    val conversationId: String? = null,
+
     /** Members this message failed to be delivered to (empty if no failures are known) */
     val deliveryExceptions: List<DeliveryException> = emptyList()
 )
 ```
 
 See [Delivery Failures](#delivery-failures) for `deliveryExceptions`.
+
+`conversationId` is set for messages exchanged with a flow schema (bot). All messages of one schema run share the same id; once the schema finishes, its next run in the same dialog gets a new id. Use it to group messages by bot conversation, see [Conversations](dialogs.md#conversations).
 
 
 ## Delivery Failures
@@ -228,6 +233,7 @@ dialog.getHistory(request) { result ->
 HistoryRequest supports:
 - limit — number of messages to load  
 - cursor — pagination position (HistoryCursor)  
+- conversationId — load only messages of one flow-schema conversation (`Message.conversationId`)  
 
 ```kotlin
 data class HistoryCursor(
@@ -288,6 +294,25 @@ val request = HistoryRequest(
 dialog.getHistory(request) { result ->
     result.onSuccess { slice ->
         // Continue pagination from this point using slice.olderCursor / slice.newerCursor
+    }
+}
+```
+
+
+### Bot Conversation History
+
+To load only the messages of one flow-schema conversation, pass its `conversationId`. Cursors do not carry the filter, so pass the same `conversationId` in every page request:
+
+```kotlin
+val conversationId = message.conversationId ?: return
+
+dialog.getHistory(HistoryRequest(conversationId = conversationId)) { result ->
+    result.onSuccess { slice ->
+        val older = slice.olderCursor ?: return@onSuccess
+
+        dialog.getHistory(
+            HistoryRequest(cursor = older, conversationId = conversationId)
+        ) { /* next page */ }
     }
 }
 ```

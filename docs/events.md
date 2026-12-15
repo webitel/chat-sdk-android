@@ -98,6 +98,8 @@ is MessageEvent.Received -> {
 
 See [Message Editing](message-editing.md) for details on `Edited`.
 
+`Received` and `Edited` carry the full `Message`, including `message.conversationId` — the flow-schema conversation the message belongs to, if any. If an edit payload omits it, the dialog's cached `lastMessage` keeps the known value.
+
 See [Message Deletion](message-deletion.md) for details on `Deleted`.
 
 See [Reactions](reactions.md) for details on `ReactionsChanged`.

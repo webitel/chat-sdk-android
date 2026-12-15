@@ -1,5 +1,7 @@
 package com.webitel.chat.sdk.internal.api
 
+import com.webitel.chat.sdk.ConversationRequest
+import com.webitel.chat.sdk.internal.transport.dto.ConversationDto
 import com.webitel.chat.sdk.Cancellable
 import com.webitel.chat.sdk.ContactId
 import com.webitel.chat.sdk.ContactRequest
@@ -50,6 +52,12 @@ internal interface ChatApiDelegate {
         dialogId: String,
         request: HistoryRequest,
         onComplete: (Result<HistorySlice<MessageDto>>) -> Unit
+    )
+
+    fun getConversations(
+        dialogId: String,
+        request: ConversationRequest,
+        onComplete: (Result<Page<ConversationDto>>) -> Unit
     )
 
     fun searchMessages(

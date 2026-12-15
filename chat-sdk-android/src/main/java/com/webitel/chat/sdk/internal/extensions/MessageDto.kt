@@ -44,6 +44,7 @@ internal fun MessageDto.toDomain(
         reply = replyTo?.toDomain(),
         forwardOrigin = forwardOrigin?.toDomain(),
         sequence = sequence,
+        conversationId = conversationId,
         deliveryExceptions = failures.map { it.toDomain(id) },
         deletion = deletion
     )

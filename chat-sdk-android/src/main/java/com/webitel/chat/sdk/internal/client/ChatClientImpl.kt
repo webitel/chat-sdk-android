@@ -1,5 +1,7 @@
 package com.webitel.chat.sdk.internal.client
 
+import com.webitel.chat.sdk.Conversation
+import com.webitel.chat.sdk.ConversationRequest
 import com.webitel.chat.sdk.Cancellable
 import com.webitel.chat.sdk.ChatClient
 import com.webitel.chat.sdk.ChatClientListener
@@ -438,6 +440,30 @@ internal class ChatClientImpl(
                         )
                     }
                     callback(mapped)
+                }
+            },
+            onComplete = onComplete
+        )
+    }
+
+
+    fun getConversations(
+        dialogId: String,
+        request: ConversationRequest,
+        onComplete: (Result<Page<Conversation>>) -> Unit
+    ) {
+        callWithAuthRetry(
+            call = { callback ->
+                api.getConversations(dialogId, request) { result ->
+                    callback(
+                        result.map { page ->
+                            Page(
+                                page.page,
+                                page.items.map { it.toDomain() },
+                                page.hasNext
+                            )
+                        }
+                    )
                 }
             },
             onComplete = onComplete

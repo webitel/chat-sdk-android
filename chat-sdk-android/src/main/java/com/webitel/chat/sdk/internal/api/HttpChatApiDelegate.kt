@@ -1,5 +1,7 @@
 package com.webitel.chat.sdk.internal.api
 
+import com.webitel.chat.sdk.ConversationRequest
+import com.webitel.chat.sdk.internal.transport.dto.ConversationDto
 import com.webitel.chat.sdk.Cancellable
 import com.webitel.chat.sdk.ChatError
 import com.webitel.chat.sdk.ContactId
@@ -276,6 +278,43 @@ internal class HttpChatApiDelegate(
                 override fun onResponse(call: Call, response: Response) {
                     response.use { res ->
                         onComplete(parseHistoryResponse(res, request))
+                    }
+                }
+            })
+        }
+    }
+
+
+    override fun getConversations(
+        dialogId: String,
+        request: ConversationRequest,
+        onComplete: (Result<Page<ConversationDto>>) -> Unit
+    ) {
+        execution.api {
+            val call = runCatching {
+                val httpRequest = Request.Builder()
+                    .url(buildConversationsUrl(dialogId, request))
+                    .get()
+                    .build()
+
+                logger.debug(TAG, "getConversations: $httpRequest")
+                httpClient.newCall(httpRequest)
+            }.getOrElse { error ->
+                onComplete(Result.failure(error.toChatError()))
+                return@api
+            }
+
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    logger.error(TAG,
+                        "getConversations: onFailure ${e.message.toString()}"
+                    )
+                    onComplete(Result.failure(e.toChatError()))
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    response.use { res ->
+                        onComplete(parseConversationsResponse(res, request))
                     }
                 }
             })
@@ -807,6 +846,54 @@ internal class HttpChatApiDelegate(
     }
 
 
+    private fun buildConversationsUrl(
+        dialogId: String,
+        request: ConversationRequest
+    ): HttpUrl =
+        buildUrl(DIALOGS_PATH, dialogId, "conversations")
+            .newBuilder()
+            .addQueryParameter("page", request.page.toString())
+            .addQueryParameter("size", request.size.toString())
+            .build()
+
+
+    private fun parseConversationsResponse(
+        res: Response,
+        request: ConversationRequest
+    ): Result<Page<ConversationDto>> {
+        val bodyString = res.body?.string()
+        logger.debug(TAG, "parseConversationsResponse: $bodyString")
+
+        if (!res.isSuccessful) {
+            logger.error(
+                TAG,
+                "parseConversationsResponse: Code=${res.code} $bodyString"
+            )
+            return Result.failure(
+                ChatError.fromCode(res.code, bodyString)
+            )
+        }
+
+        if (bodyString.isNullOrEmpty()) {
+            logger.error(
+                TAG,
+                "parseConversationsResponse: Empty response body. Code=${res.code}"
+            )
+            return Result.failure(
+                ChatError.fromCode(ChatError.UNKNOWN_CODE,
+                    "Empty response body")
+            )
+        }
+
+        return runCatching {
+            parser.parseConversationsPage(JSONObject(bodyString), request.page)
+        }.fold(
+            onSuccess = { Result.success(it) },
+            onFailure = { Result.failure(it.toChatError()) }
+        )
+    }
+
+
     private fun buildContactsUrl(request: ContactRequest): HttpUrl =
         HttpUrl.Builder()
             .scheme(clientContext.scheme)
@@ -1252,6 +1339,9 @@ internal class HttpChatApiDelegate(
                         MoveDirection.OLDER -> addQueryParameter("cursor.before", "false")
                     }
                 }
+                request.conversationId
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { addQueryParameter("conversation_id", it) }
                 if (clientContext.port > 0)
                     port(clientContext.port)
             }

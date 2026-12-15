@@ -1,5 +1,8 @@
 package com.webitel.chat.sdk.internal.client
 
+import com.webitel.chat.sdk.Conversation
+import com.webitel.chat.sdk.ConversationRequest
+import com.webitel.chat.sdk.Page
 import com.webitel.chat.sdk.Cancellable
 import com.webitel.chat.sdk.ChatKeyboardReaction
 import com.webitel.chat.sdk.ChatEventListener
@@ -152,6 +155,14 @@ internal class DialogImpl(
         onComplete: (Result<HistorySlice<Message>>) -> Unit
     ) {
         client.getHistory(id, request, onComplete)
+    }
+
+
+    override fun getConversations(
+        request: ConversationRequest,
+        onComplete: (Result<Page<Conversation>>) -> Unit
+    ) {
+        client.getConversations(id, request, onComplete)
     }
 
 
@@ -407,11 +418,16 @@ internal class DialogImpl(
             val last = snapshot.lastMessage
             if (last?.id != message.id) return message
 
+            var merged = message
+
             // Keep known failures when the edit payload omits them
-            val merged = if (message.failures.isEmpty()) {
-                message.copy(failures = last.failures)
-            } else {
-                message
+            if (merged.failures.isEmpty()) {
+                merged = merged.copy(failures = last.failures)
+            }
+
+            // An edit does not move the message out of its conversation
+            if (merged.conversationId == null) {
+                merged = merged.copy(conversationId = last.conversationId)
             }
 
             snapshot = snapshot.copy(lastMessage = merged)

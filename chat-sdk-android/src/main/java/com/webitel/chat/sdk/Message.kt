@@ -89,6 +89,16 @@ data class Message(
     val sequence: Long? = null,
 
     /**
+     * Identifier of the flow-schema conversation this message belongs to,
+     * or `null` if none.
+     *
+     * All messages exchanged during one run of a flow schema share the same id;
+     * once the schema finishes, the next run in the same dialog gets a new id.
+     * See [Dialog.getConversations].
+     */
+    val conversationId: String? = null,
+
+    /**
      * Members this message failed to be delivered to, empty if no failures are known.
      *
      * See [ReceiptEvent.DeliveryFailed] for failures received in realtime.
